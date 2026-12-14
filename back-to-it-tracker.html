@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
-  <title>Bone Density Challenge — Your Tracker — YourSpace Wellbeing</title>
+  <title>Strong Body, Strong Bones: Your Tracker | YourSpace Wellbeing</title>
   <link rel="icon" type="image/png" href="assets/yourspace-favicon.png">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -374,7 +374,7 @@
     }
     .scan-row {
       display: grid;
-      grid-template-columns: 1fr 160px 120px;
+      grid-template-columns: 1fr 150px 110px 110px;
       gap: 8px;
       align-items: center;
       padding: 12px 0;
@@ -395,7 +395,7 @@
     }
     .scan-row input:disabled { cursor: not-allowed; }
     @media (max-width: 640px) {
-      .scan-row { grid-template-columns: 1fr 1fr; }
+      .scan-row { grid-template-columns: 1fr 1fr 1fr; }
       .scan-label { grid-column: 1 / -1; }
     }
 
@@ -433,7 +433,7 @@
 
   <div class="prog-banner">
     <div class="prog-banner-inner">
-      <p class="prog-kicker">Bone Density Challenge</p>
+      <p class="prog-kicker">Strong Body, Strong Bones</p>
       <h1>Your Tracker</h1>
       <p id="bannerSub">Loading your challenge...</p>
     </div>
@@ -443,9 +443,9 @@
     <div class="completion-banner" id="completionBanner">
       <div>
         <h3>All 24 classes, all turquoise. 🎉</h3>
-        <p>You've completed the Bone Density Challenge — come and claim your free follow-up scan and 5 free classes.</p>
+        <p>You've completed Strong Body, Strong Bones. Come and claim your free follow-up body composition scan and 5 free classes.</p>
       </div>
-      <a href="mailto:info@herspaceldn.com?subject=Bone%20Density%20Challenge%20—%20I've%20completed%20the%20challenge!">Claim my rewards</a>
+      <a href="mailto:info@herspaceldn.com?subject=Strong%20Body%2C%20Strong%20Bones%3A%20I've%20completed%20the%20challenge!">Claim my rewards</a>
     </div>
 
     <div class="nutrition-upsell" id="nutritionUpsell" style="display:none;">
@@ -471,7 +471,7 @@
     let currentUser;
     let progressByWeek = {}; // { 1: {classes_logged, nutrition_days_logged, classes_detail: [{type,date}, ...]}, ... }
     let currentWeekNumber = 1;
-    let scans = {}; // { start: {date, t_score}, six_week: {...}, three_month: {...} }
+    let scans = {}; // { start: {date, muscle_kg, body_fat}, six_week: {...}, three_month: {...} }
     let challengeComplete = false;
     const SCANS = [
       { key: 'start', label: 'Starting scan', needsComplete: false },
@@ -650,29 +650,40 @@
     }
 
     function renderScans() {
-      const startScore = parseFloat(scans.start && scans.start.t_score);
+      const startMuscle = parseFloat(scans.start && scans.start.muscle_kg);
+      const startFat = parseFloat(scans.start && scans.start.body_fat);
       const rows = SCANS.map(({ key, label, needsComplete }) => {
         const entry = scans[key] || {};
         const locked = needsComplete && !challengeComplete;
-        const score = parseFloat(entry.t_score);
-        let change = '';
-        if (key !== 'start' && !isNaN(score) && !isNaN(startScore)) {
-          const diff = (score - startScore).toFixed(1);
-          change = `<span class="scan-change">${diff > 0 ? '+' : ''}${diff} since your starting scan</span>`;
+        const muscle = parseFloat(entry.muscle_kg);
+        const fat = parseFloat(entry.body_fat);
+        const changes = [];
+        if (key !== 'start' && !isNaN(muscle) && !isNaN(startMuscle)) {
+          const diff = (muscle - startMuscle).toFixed(1);
+          changes.push(`${diff > 0 ? '+' : ''}${diff} kg muscle`);
         }
+        if (key !== 'start' && !isNaN(fat) && !isNaN(startFat)) {
+          const diff = (fat - startFat).toFixed(1);
+          changes.push(`${diff > 0 ? '+' : ''}${diff}% body fat`);
+        }
+        const change = changes.length
+          ? `<span class="scan-change">${changes.join(', ')} since your starting scan</span>`
+          : '';
         return `
           <div class="scan-row${locked ? ' locked' : ''}">
             <div class="scan-label">${label}${locked ? ' · unlocks when you finish' : ''}${change}</div>
             <input type="date" value="${entry.date || ''}" ${locked ? 'disabled' : ''}
               aria-label="${label} date" onchange="setScan('${key}', 'date', this.value)">
-            <input type="number" step="0.1" min="-6" max="6" placeholder="T-score" value="${entry.t_score ?? ''}" ${locked ? 'disabled' : ''}
-              aria-label="${label} T-score" onchange="setScan('${key}', 't_score', this.value)">
+            <input type="number" step="0.1" min="0" max="150" placeholder="Muscle (kg)" value="${entry.muscle_kg ?? ''}" ${locked ? 'disabled' : ''}
+              aria-label="${label} muscle mass in kg" onchange="setScan('${key}', 'muscle_kg', this.value)">
+            <input type="number" step="0.1" min="0" max="70" placeholder="Body fat %" value="${entry.body_fat ?? ''}" ${locked ? 'disabled' : ''}
+              aria-label="${label} body fat percentage" onchange="setScan('${key}', 'body_fat', this.value)">
           </div>`;
       }).join('');
 
       document.getElementById('scansCard').innerHTML = `
-        <h2>Your Bone Density Scores</h2>
-        <p class="scans-intro">Add the date and T-score from each scan report. Your 6-week and 3-month scores unlock once you've completed all 24 classes. Only you can see these.</p>
+        <h2>Your Body Composition</h2>
+        <p class="scans-intro">Add the date, muscle mass and body fat from each scan. Your 6-week and 3-month readings unlock once you've completed all 24 classes. Only you can see these.</p>
         ${rows}`;
     }
 

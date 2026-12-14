@@ -23,6 +23,11 @@
       "permanent": true
     },
     {
+      "source": "/strong-body-strong-bones",
+      "destination": "/back-to-it",
+      "permanent": false
+    },
+    {
       "source": "/bone-density-challenge",
       "destination": "/back-to-it",
       "permanent": false
