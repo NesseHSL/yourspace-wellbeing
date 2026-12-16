@@ -386,6 +386,7 @@
 
   </div><!-- /site -->
 
+  <script src="/purchase-access.js"></script>
   <script>
     // Splash screen
     window.addEventListener('load', () => {
@@ -492,11 +493,10 @@
 
         const { data: purchases } = await supabase
           .from('purchases')
-          .select('programme_id, is_active, expires_at')
+          .select('programme_id, is_active, expires_at, stripe_payment_id')
           .eq('user_id', session.user.id);
-        const now = new Date();
         const owned = new Set((purchases || [])
-          .filter(p => p.is_active && (!p.expires_at || new Date(p.expires_at) > now))
+          .filter(p => hasLiveAccess(p))
           .map(p => p.programme_id)
           .filter(id => PROGRAMME_ROUTES[id]));
 

@@ -425,6 +425,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/purchase-access.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -556,10 +557,10 @@
 
     const { data: purchases } = await sb
       .from('purchases')
-      .select('is_active, expires_at')
+      .select('is_active, expires_at, stripe_payment_id')
       .eq('user_id', userId)
       .eq('programme_id', 'nutrition-guide');
-    const hasAccess = (purchases || []).some(p => p.is_active && (!p.expires_at || new Date(p.expires_at) > new Date()));
+    const hasAccess = (purchases || []).some(p => hasLiveAccess(p));
     if (!hasAccess) {
       return showGate('The Food Log is part of The Menu — your personalised meal plans, with a simple way to track your calories, protein and fibre alongside them.', 'Explore The Menu',
         'meal-planner.html?programme=nutrition-guide');

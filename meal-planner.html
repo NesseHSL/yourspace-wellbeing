@@ -773,6 +773,7 @@
 
 </div><!-- /site -->
 
+<script src="/purchase-access.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 
@@ -835,13 +836,11 @@
 
     const { data: purchases } = await sb
       .from('purchases')
-      .select('is_active, expires_at')
+      .select('is_active, expires_at, stripe_payment_id')
       .eq('user_id', session.user.id)
       .eq('programme_id', 'nutrition-guide');
 
-    const hasAccess = (purchases || []).some(p =>
-      p.is_active && (!p.expires_at || new Date(p.expires_at) > new Date())
-    );
+    const hasAccess = (purchases || []).some(p => hasLiveAccess(p));
 
     document.getElementById(hasAccess ? 'plannerForm' : 'plannerPaywall').style.display = 'block';
 

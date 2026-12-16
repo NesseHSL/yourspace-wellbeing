@@ -621,6 +621,7 @@
     </div>
   </footer>
 
+  <script src="/purchase-access.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
     let sb;
@@ -658,13 +659,11 @@
       // insert a 'home-studio' row into purchases — see api/record-purchase.js)
       const { data: purchases } = await sb
         .from('purchases')
-        .select('is_active, expires_at')
+        .select('is_active, expires_at, stripe_payment_id')
         .eq('user_id', session.user.id)
         .eq('programme_id', 'home-studio');
 
-      const hasAccess = (purchases || []).some(p =>
-        p.is_active && (!p.expires_at || new Date(p.expires_at) > new Date())
-      );
+      const hasAccess = (purchases || []).some(p => hasLiveAccess(p));
 
       if (!hasAccess) {
         window.location.href = 'home-studio.html';

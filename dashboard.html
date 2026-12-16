@@ -456,6 +456,7 @@
     </div>
   </div>
 
+  <script src="/purchase-access.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script>
@@ -532,8 +533,7 @@
     }
 
     function isActive(purchase) {
-      if (!purchase.expires_at) return purchase.is_active;
-      return purchase.is_active && new Date(purchase.expires_at) > new Date();
+      return hasLiveAccess(purchase);
     }
 
     function daysUntilExpiry(expiresAt) {
@@ -593,8 +593,9 @@
         // A subscription that renews isn't expiring, so it never gets the warning badge.
         const expiringSoon = days !== null && days <= 14 && (!isSubscription || subStatus === 'ending');
         const dateLabel = !isSubscription ? 'Expires'
-          : subStatus === 'renewing' ? 'Renews'
+          : subStatus === 'renewing' ? (days > 0 ? 'Renews' : 'Renewal due')
           : subStatus === 'ending' ? 'Access ends'
+          : days <= 0 ? 'Renewal due'
           : 'Current period ends';
         const expiryText = p.access_type === 'her-member'
           ? 'Active with HER Membership'
