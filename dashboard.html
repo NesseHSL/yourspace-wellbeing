@@ -513,7 +513,8 @@
         return;
       }
 
-      renderActiveProgrammes(purchases || []);
+      const subscriptionStatuses = await getSubscriptionStatuses((purchases || []).filter(isActive));
+      renderActiveProgrammes(purchases || [], subscriptionStatuses);
       renderPurchaseHistory(purchases || []);
 
       // The Menu's saved plans — kept regardless of current subscription
@@ -547,7 +548,28 @@
       });
     }
 
-    function renderActiveProgrammes(purchases) {
+    // Asks Stripe whether each subscription is renewing or has been cancelled.
+    // Any failure or slow reply leaves it out, and the card uses neutral wording.
+    async function getSubscriptionStatuses(purchases) {
+      const ids = [...new Set(purchases.map(p => p.stripe_payment_id).filter(id => id?.startsWith('sub_')))];
+      const statuses = {};
+      await Promise.all(ids.map(async id => {
+        try {
+          const res = await fetch('/api/create-portal-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscriptionId: id, action: 'status' }),
+            signal: AbortSignal.timeout(5000)
+          });
+          if (res.ok) statuses[id] = (await res.json()).status;
+        } catch (err) {
+          console.error('Subscription status check failed:', err);
+        }
+      }));
+      return statuses;
+    }
+
+    function renderActiveProgrammes(purchases, subscriptionStatuses = {}) {
       const active = purchases.filter(isActive);
       const container = document.getElementById('activeProgrammes');
       const countEl = document.getElementById('activeCount');
@@ -566,14 +588,20 @@
 
       const purchasedCards = active.map(p => {
         const days = daysUntilExpiry(p.expires_at);
-        const expiringSoon = days !== null && days <= 14;
+        const isSubscription = p.stripe_payment_id?.startsWith('sub_');
+        const subStatus = subscriptionStatuses[p.stripe_payment_id];
+        // A subscription that renews isn't expiring, so it never gets the warning badge.
+        const expiringSoon = days !== null && days <= 14 && (!isSubscription || subStatus === 'ending');
+        const dateLabel = !isSubscription ? 'Expires'
+          : subStatus === 'renewing' ? 'Renews'
+          : subStatus === 'ending' ? 'Access ends'
+          : 'Current period ends';
         const expiryText = p.access_type === 'her-member'
           ? 'Active with HER Membership'
           : p.expires_at
-            ? `Expires ${formatDate(p.expires_at)}${expiringSoon ? ` (${days} days)` : ''}`
+            ? `${dateLabel} ${formatDate(p.expires_at)}${expiringSoon ? ` (${days} days)` : ''}`
             : 'Lifetime access';
         const route = programmeRoutes[p.programme_id] || '#';
-        const isSubscription = p.stripe_payment_id?.startsWith('sub_');
 
         return `
           <div class="programme-card">
@@ -633,7 +661,7 @@
             <tr>
               <th>Programme</th>
               <th>Purchased</th>
-              <th>Expires</th>
+              <th>Access until</th>
               <th>Amount</th>
               <th></th>
             </tr>
