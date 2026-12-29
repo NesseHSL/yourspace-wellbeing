@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Password reset links that land here belong on the login page, where the new password is set
+    if (/[#&]type=recovery(&|$)/.test(location.hash)) location.replace('login.html' + location.hash);
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="canonical" href="https://www.yourspacewellbeing.com/">

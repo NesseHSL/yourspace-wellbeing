@@ -358,6 +358,24 @@
       </form>
     </div>
 
+    <!-- NEW PASSWORD VIEW (opened from the reset email) -->
+    <div id="newPasswordView" style="display:none;">
+      <h2 class="auth-title">Choose a new password</h2>
+      <p class="auth-sub">Enter your new password below and we'll take you straight in.</p>
+      <div id="newPasswordMessage" class="message"></div>
+      <form onsubmit="handleNewPassword(event)">
+        <div class="form-group">
+          <label for="newPassword">New password</label>
+          <input type="password" id="newPassword" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
+        </div>
+        <div class="form-group">
+          <label for="confirmNewPassword">Confirm new password</label>
+          <input type="password" id="confirmNewPassword" placeholder="Repeat your password" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn-primary" id="newPasswordBtn">Save password</button>
+      </form>
+    </div>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -379,13 +397,31 @@
       return dest.pathname + dest.search;
     }
 
+    // Read the reset link's details now: Supabase clears them from the address
+    // as soon as its client starts.
+    const linkParams = new URLSearchParams(window.location.hash.slice(1));
+    const isPasswordReset = linkParams.get('type') === 'recovery';
+    const linkError = linkParams.get('error_code') || linkParams.get('error');
+
     async function init() {
       const res = await fetch('/api/ys-config');
       const config = await res.json();
       sb = window.supabase.createClient(config.supabaseUrl, config.supabaseKey);
 
-      // If already logged in, go straight to dashboard
       const { data: { session } } = await sb.auth.getSession();
+
+      // Arrived from a password reset email: ask for the new password first
+      if (isPasswordReset && session) {
+        showNewPasswordView();
+        return;
+      }
+      if (isPasswordReset || linkError) {
+        showForgotView();
+        showMessage('That link has expired or has already been used. Enter your email address and we\'ll send you a new one.', 'error', 'forgotMessage');
+        return;
+      }
+
+      // If already logged in, go straight to dashboard
       if (session) window.location.href = getPostLoginUrl();
     }
 
@@ -405,6 +441,12 @@
     function showForgotView() {
       document.getElementById('mainView').style.display = 'none';
       document.getElementById('forgotView').style.display = 'block';
+    }
+
+    function showNewPasswordView() {
+      document.getElementById('mainView').style.display = 'none';
+      document.getElementById('forgotView').style.display = 'none';
+      document.getElementById('newPasswordView').style.display = 'block';
     }
 
     function showMainView() {
@@ -519,6 +561,24 @@
         error ? 'error' : 'success',
         'forgotMessage'
       );
+    }
+
+    // --- NEW PASSWORD ---
+    async function handleNewPassword(e) {
+      e.preventDefault();
+      const password = document.getElementById('newPassword').value;
+      if (password !== document.getElementById('confirmNewPassword').value) {
+        return showMessage('Passwords do not match.', 'error', 'newPasswordMessage');
+      }
+
+      setLoading('newPasswordBtn', true, 'Save password');
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) {
+        showMessage(error.message, 'error', 'newPasswordMessage');
+        setLoading('newPasswordBtn', false, 'Save password');
+      } else {
+        window.location.href = 'index.html';
+      }
     }
   </script>
 </body>
