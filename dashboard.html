@@ -602,7 +602,9 @@
           : p.expires_at
             ? `${dateLabel} ${formatDate(p.expires_at)}${expiringSoon ? ` (${days} days)` : ''}`
             : 'Lifetime access';
-        const route = programmeRoutes[p.programme_id] || '#';
+        const route = p.access_type === 'bones-code'
+          ? 'meal-planner.html?programme=back-to-it'
+          : programmeRoutes[p.programme_id] || '#';
 
         return `
           <div class="programme-card">
@@ -673,7 +675,7 @@
                 <td><strong>${p.programme_name}</strong></td>
                 <td>${formatDate(p.purchased_at)}</td>
                 <td>${p.expires_at ? formatDate(p.expires_at) : p.access_type === 'her-member' ? 'With membership' : 'Lifetime'}</td>
-                <td>${p.access_type === 'her-member' ? 'Free' : `£${parseFloat(p.amount_paid).toFixed(2)}`}</td>
+                <td>${p.access_type === 'her-member' ? 'Free' : p.access_type === 'bones-code' ? 'Included' : `£${parseFloat(p.amount_paid).toFixed(2)}`}</td>
                 <td></td>
               </tr>`).join('')}
           </tbody>

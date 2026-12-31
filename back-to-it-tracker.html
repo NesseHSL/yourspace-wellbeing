@@ -205,6 +205,32 @@
     }
     .nutrition-upsell-cta:hover { background: #228fa5; }
 
+    /* ACCESS CODE */
+    .code-card {
+      background: rgba(42,157,181,0.10);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--navy);
+    }
+    .code-form { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+    .code-form input {
+      flex: 1 1 180px;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(28,52,97,0.25);
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      text-transform: uppercase;
+    }
+    .code-form input::placeholder { text-transform: none; }
+    .code-msg { margin-top: 10px; }
+    .code-msg:empty { display: none; }
+    .code-msg.error { color: #c0392b; }
+
     /* TRACKER TABLE */
     .tracker-card {
       background: var(--white);
@@ -440,8 +466,20 @@
   </div>
 
   <main>
+    <div class="code-card" id="menuUnlocked" role="status" style="display:none;">
+      <strong>The Menu is unlocked.</strong> It's yours until 14 March. <a href="meal-planner?programme=back-to-it" style="color:var(--teal);text-decoration:underline;">Open The Menu</a>
+    </div>
+
     <!-- Hidden once The Menu is unlocked -->
-    <p id="codeNote" style="display:none;background:rgba(42,157,181,0.10);border-radius:12px;padding:16px 20px;margin-bottom:24px;font-size:14px;line-height:1.6;color:var(--navy);"><strong>Just bought your plan?</strong> We'll email you your access code for The Menu within 24 hours. For now, <a href="/strong-body-strong-bones" style="color:var(--teal);text-decoration:underline;">read all the details here</a>.</p>
+    <div class="code-card" id="codeNote" style="display:none;">
+      <p class="nutrition-upsell-title">Unlock The Menu</p>
+      <p>Just bought your plan? The Menu is included. We'll email you your access code within 24 hours. For now, <a href="/strong-body-strong-bones" style="color:var(--teal);text-decoration:underline;">read all the details here</a>.</p>
+      <form class="code-form" onsubmit="handleCode(event)">
+        <input id="codeInput" aria-label="Access code" placeholder="Access code" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <button class="nutrition-upsell-cta" id="codeBtn" type="submit">Unlock</button>
+      </form>
+      <p class="code-msg" id="codeMsg" role="alert"></p>
+    </div>
 
     <div class="completion-banner" id="completionBanner">
       <div>
@@ -454,7 +492,7 @@
     <div class="nutrition-upsell" id="nutritionUpsell" style="display:none;">
       <div>
         <p class="nutrition-upsell-title">Get The Menu</p>
-        <p class="nutrition-upsell-sub">On the programme? The Menu is included for your 6 weeks. When you check out, enter the access code from your email. Otherwise, it's £9.99/month, cancel any time.</p>
+        <p class="nutrition-upsell-sub">Not on the programme? You can still have The Menu for £9.99/month, cancel any time.</p>
       </div>
       <button class="nutrition-upsell-cta" onclick="handleNutritionCheckout(event)">Get The Menu</button>
     </div>
@@ -513,6 +551,13 @@
       const config = await res.json();
       sb = window.supabase.createClient(config.supabaseUrl, config.supabaseKey);
 
+      // A link can carry the code (?code=...). Keep it while they sign in.
+      const linkCode = new URLSearchParams(window.location.search).get('code');
+      if (linkCode) {
+        try { localStorage.setItem('bonesCode', linkCode); } catch (e) {}
+        history.replaceState(null, '', window.location.pathname);
+      }
+
       const { data: { session } } = await sb.auth.getSession();
       if (!session) {
         window.location.href = 'login.html?redirect=/back-to-it-tracker';
@@ -527,8 +572,46 @@
       document.getElementById('bannerSub').textContent = status.label;
 
       await loadProgress();
-      await checkNutritionAccess();
+      const hasMenu = await checkNutritionAccess();
       render();
+
+      let code = linkCode;
+      try {
+        code = code || localStorage.getItem('bonesCode');
+        localStorage.removeItem('bonesCode');
+      } catch (e) {}
+      if (code && !hasMenu) await redeemCode(code);
+    }
+
+    async function redeemCode(code) {
+      const btn = document.getElementById('codeBtn');
+      const msg = document.getElementById('codeMsg');
+      document.getElementById('codeInput').value = code;
+      msg.textContent = '';
+      btn.textContent = 'Unlocking...';
+      btn.disabled = true;
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        const res = await fetch('/api/record-purchase', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token || ''}` },
+          body: JSON.stringify({ action: 'redeem-code', code })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        await checkNutritionAccess();
+        document.getElementById('menuUnlocked').style.display = 'block';
+      } catch (err) {
+        msg.className = 'code-msg error';
+        msg.textContent = err.message || 'Something went wrong. Please try again.';
+      }
+      btn.textContent = 'Unlock';
+      btn.disabled = false;
+    }
+
+    function handleCode(e) {
+      e.preventDefault();
+      redeemCode(document.getElementById('codeInput').value.trim());
     }
 
     async function checkNutritionAccess() {
@@ -542,6 +625,7 @@
 
       document.getElementById('nutritionUpsell').style.display = hasAccess ? 'none' : 'flex';
       document.getElementById('codeNote').style.display = hasAccess ? 'none' : 'block';
+      return hasAccess;
     }
 
     async function handleNutritionCheckout(e) {

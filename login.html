@@ -406,7 +406,13 @@
     const linkError = linkParams.get('error_code') || linkParams.get('error');
 
     if ((new URLSearchParams(window.location.search).get('redirect') || '').includes('back-to-it-tracker')) {
-      document.getElementById('bonesNote').style.display = 'block';
+      const note = document.getElementById('bonesNote');
+      let hasCode = false;
+      try { hasCode = !!localStorage.getItem('bonesCode'); } catch (e) {}
+      if (hasCode) {
+        note.innerHTML = '<strong>Welcome to Strong Body, Strong Bones!</strong> Sign in or create a free account, and we\'ll open your tracker and unlock The Menu for you.';
+      }
+      note.style.display = 'block';
     }
 
     async function init() {

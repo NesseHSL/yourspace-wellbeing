@@ -3,6 +3,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Kept in this file because the Vercel plan allows 12 functions and all 12 are used.
+  if (req.body?.action === 'redeem-code') return redeemCode(req, res);
+
   const { sessionId, userId } = req.body;
 
   // Price ID → programme details
@@ -276,5 +279,84 @@ async function notifyAdmin(subject, html) {
     }
   } catch (err) {
     console.error('Notification email failed:', err);
+  }
+}
+
+// ── ACCESS CODE ──────────────────────────────────────────────────────
+// Unlocks The Menu for Strong Body, Strong Bones clients with an access code.
+// The code itself lives in Vercel (BONES_ACCESS_CODE), never in this repo,
+// because the repo is public.
+const CODE_ACCESS_TYPE = 'bones-code';
+const CODE_ACCESS_ENDS = '2027-03-14T23:59:59Z'; // a week after the programme ends
+const CODE_MAX_USES = 8; // 6 places, plus a test and a spare
+
+const cleanCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+async function redeemCode(req, res) {
+  const expected = cleanCode(process.env.BONES_ACCESS_CODE);
+  if (!expected) {
+    console.error('BONES_ACCESS_CODE is not set');
+    return res.status(500).json({ error: "Access codes aren't switched on yet. Please let the HerSpace team know." });
+  }
+
+  try {
+    // Trust the signed-in session, not a user id sent by the browser.
+    const userRes = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        'apikey': process.env.SUPABASE_PUBLISHABLE_KEY,
+        'Authorization': req.headers.authorization || '',
+      },
+    });
+    if (!userRes.ok) return res.status(401).json({ error: 'Please sign in again, then re-enter your code.' });
+    const user = await userRes.json();
+
+    if (cleanCode(req.body?.code) !== expected) {
+      return res.status(400).json({ error: "That code isn't right. Check it against your email and try again." });
+    }
+    if (new Date() > new Date(CODE_ACCESS_ENDS)) {
+      return res.status(400).json({ error: 'This code has expired.' });
+    }
+
+    const headers = {
+      'apikey':        process.env.SUPABASE_PUBLISHABLE_KEY,
+      'Authorization': `Bearer ${process.env.SUPABASE_SECRET_SERVICE_KEY}`,
+      'Content-Type':  'application/json',
+    };
+    const table = `${process.env.SUPABASE_URL}/rest/v1/purchases`;
+
+    const usedRes = await fetch(`${table}?access_type=eq.${CODE_ACCESS_TYPE}&select=user_id`, { headers });
+    if (!usedRes.ok) throw new Error(`Could not count code uses: ${await usedRes.text()}`);
+    const used = await usedRes.json();
+
+    if (used.some(row => row.user_id === user.id)) return res.status(200).json({ success: true });
+    if (used.length >= CODE_MAX_USES) {
+      console.error('BONES_ACCESS_CODE has reached its limit');
+      return res.status(400).json({ error: 'This code has been used by everyone it was made for. Please let the HerSpace team know.' });
+    }
+
+    const name = [user.user_metadata?.first_name, user.user_metadata?.last_name].filter(Boolean).join(' ') || null;
+    const insertRes = await fetch(table, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        user_id:        user.id,
+        user_email:     user.email || null,
+        user_name:      name,
+        programme_id:   'nutrition-guide',
+        programme_name: 'The Menu',
+        amount_paid:    0,
+        currency:       'gbp',
+        purchased_at:   new Date().toISOString(),
+        expires_at:     CODE_ACCESS_ENDS,
+        is_active:      true,
+        access_type:    CODE_ACCESS_TYPE,
+      }]),
+    });
+    if (!insertRes.ok) throw new Error(`Could not save access: ${await insertRes.text()}`);
+
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error('Redeem code error:', error);
+    return res.status(500).json({ error: "Something went wrong. Please try again, or let the HerSpace team know." });
   }
 }

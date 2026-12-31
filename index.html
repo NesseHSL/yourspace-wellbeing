@@ -489,6 +489,12 @@
         const supabase = await getSupabase();
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return;
+        // New sign-ups land here. If they came with a Strong Body, Strong
+        // Bones code, take them to the tracker, which unlocks The Menu.
+        if (localStorage.getItem('bonesCode')) {
+          window.location.replace('/back-to-it-tracker');
+          return;
+        }
         const btn = document.getElementById('authNavBtn');
         if (btn) {
           btn.textContent = 'My Account';
