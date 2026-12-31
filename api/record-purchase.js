@@ -311,7 +311,7 @@ async function redeemCode(req, res) {
     const user = await userRes.json();
 
     if (cleanCode(req.body?.code) !== expected) {
-      return res.status(400).json({ error: "That code isn't right. Check it against your email and try again." });
+      return res.status(400).json({ error: "That code isn't right. Please check it and try again, or let the HerSpace team know." });
     }
     if (new Date() > new Date(CODE_ACCESS_ENDS)) {
       return res.status(400).json({ error: 'This code has expired.' });
