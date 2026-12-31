@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       disclaimerContext: 'YourSpace Wellbeing fitness programme',
     },
     'back-to-it': {
-      about: 'The user is following Strong Body, Strong Bones, a 6-week programme of 4 studio classes a week at HerSpace London, focused on strength training for bone health: two strength classes with Jude, one more strength-based class (Barre, Sculpt, Power or Reformer), and one class of their choosing. Active sessions burn approximately 300–450 kcal depending on class type. The challenge runs 42 days. Prioritise adequate protein and calcium-rich foods, and include vitamin D sources where practical.',
+      about: 'The user is following Strong Body, Strong Bones, a 6-week programme of 4 studio classes a week at HerSpace London, focused on strength training for bone health: two strength classes with Jude, one more strength-based class (Sculpt, Power or Reformer), and one class of their choosing. Active sessions burn approximately 300–450 kcal depending on class type. The challenge runs 42 days. Prioritise adequate protein and calcium-rich foods, and include vitamin D sources where practical.',
       disclaimerContext: 'YourSpace Wellbeing Strong Body, Strong Bones challenge',
     },
     'nutrition-guide': {

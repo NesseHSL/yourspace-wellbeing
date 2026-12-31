@@ -435,7 +435,7 @@
     <div class="prog-banner-inner">
       <p class="prog-kicker">Strong Body, Strong Bones</p>
       <h1>Your Tracker</h1>
-      <p id="bannerSub">Loading your challenge...</p>
+      <p id="bannerSub">Loading your tracker...</p>
     </div>
   </div>
 
@@ -443,22 +443,22 @@
     <div class="completion-banner" id="completionBanner">
       <div>
         <h3>All 24 classes, all turquoise. 🎉</h3>
-        <p>You've completed Strong Body, Strong Bones. Come and claim your free follow-up body composition scan and 5 free classes.</p>
+        <p>You've completed Strong Body, Strong Bones. Come and book your follow-up body composition scan and your 5 free classes.</p>
       </div>
-      <a href="mailto:info@herspaceldn.com?subject=Strong%20Body%2C%20Strong%20Bones%3A%20I've%20completed%20the%20challenge!">Claim my rewards</a>
+      <a href="mailto:info@herspaceldn.com?subject=Strong%20Body%2C%20Strong%20Bones%3A%20I've%20finished%20the%20programme!">Claim my rewards</a>
     </div>
 
     <div class="nutrition-upsell" id="nutritionUpsell" style="display:none;">
       <div>
-        <p class="nutrition-upsell-title">Add The Menu</p>
-        <p class="nutrition-upsell-sub">A new personalised 7-day meal plan every week of your challenge — £9.99/month, cancel any time. Free if you already have Sofa to Studio or Home Studio + The Menu.</p>
+        <p class="nutrition-upsell-title">Get The Menu</p>
+        <p class="nutrition-upsell-sub">On the programme? The Menu is included for your 6 weeks. We'll give you a code to enter at checkout. Otherwise, it's £9.99/month, cancel any time.</p>
       </div>
-      <button class="nutrition-upsell-cta" onclick="handleNutritionCheckout(event)">Add for £9.99/month</button>
+      <button class="nutrition-upsell-cta" onclick="handleNutritionCheckout(event)">Get The Menu</button>
     </div>
 
     <div class="scans-card" id="scansCard"></div>
 
-    <p class="verify-note">Classes are checked against your booking history before prizes are handed out — so log honestly and you'll have nothing to worry about.</p>
+    <p class="verify-note">Classes are checked against your booking history before rewards are handed out, so log honestly and you'll have nothing to worry about.</p>
 
     <div class="tracker-card" id="trackerCard">
       <div class="loading">Loading your tracker...</div>
@@ -480,12 +480,26 @@
       { key: 'three_month', label: '3-month scan', needsComplete: true },
     ];
     const TOTAL_WEEKS = 6;
+    // Monday each programme week starts. Half-term (15 to 21 Feb 2027) is a week off.
+    const WEEK_STARTS = ['2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01'];
+    const BREAK = { from: '2027-02-15', to: '2027-02-21' };
+    const PROGRAMME_END = '2027-03-07';
+
+    function getProgrammeStatus(now = new Date()) {
+      const today = now.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }); // YYYY-MM-DD
+      const week = WEEK_STARTS.filter(d => d <= today).length;
+      let label = `Week ${week} of ${TOTAL_WEEKS}`;
+      if (week === 0) label = 'Starts Monday 18 January';
+      else if (today >= BREAK.from && today <= BREAK.to) label = 'Half-term week off. Back on Monday 22 February';
+      else if (today > PROGRAMME_END) label = 'All 6 weeks done. Finish logging any classes you missed';
+      return { week, label };
+    }
     const CLASS_TYPES = ['Barre', 'Sculpt', 'Power', 'Reformer', 'Mat Pilates', 'Strength', 'Cardio', 'Stretch', 'Bend', 'Other'];
     // Each week's 4 slots: 2 with Jude, 1 more strength class, 1 free choice.
     const SLOTS = [
       { placeholder: 'Jude · Monday morning…', types: ['Jude — Monday'] },
       { placeholder: 'Jude · Thursday morning…', types: ['Jude — Thursday'] },
-      { placeholder: 'Strength class…', types: ['Barre', 'Sculpt', 'Power', 'Reformer'] },
+      { placeholder: 'Strength class…', types: ['Sculpt', 'Power', 'Reformer'] },
       { placeholder: 'Your choice…', types: CLASS_TYPES },
     ];
 
@@ -501,16 +515,11 @@
       }
       currentUser = session.user;
 
-      // The challenge is free to join — no purchase needed, just a login.
-      // Rolling start is tracked by a lightweight enrolment row, created
-      // the first time someone opens their tracker.
-      const startedAt = await getOrCreateEnrolment();
-      const daysSinceStart = Math.floor((new Date() - startedAt) / (1000 * 60 * 60 * 24));
-      currentWeekNumber = Math.min(TOTAL_WEEKS, Math.max(1, Math.floor(daysSinceStart / 7) + 1));
-      const daysLeft = Math.max(0, TOTAL_WEEKS * 7 - daysSinceStart);
-
-      document.getElementById('bannerSub').textContent =
-        `Started ${formatDate(startedAt)} · Week ${currentWeekNumber} of ${TOTAL_WEEKS} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
+      // The enrolment row also stores the scans, so make sure there is one.
+      await getOrCreateEnrolment();
+      const status = getProgrammeStatus();
+      currentWeekNumber = status.week;
+      document.getElementById('bannerSub').textContent = status.label;
 
       await loadProgress();
       await checkNutritionAccess();
@@ -620,7 +629,7 @@
         const classesDetail = progress.classes_detail || [];
         const filledClasses = classesDetail.filter(e => e && e.type && e.date).length;
         const isComplete = filledClasses >= 4;
-        const isLocked = week > currentWeekNumber;
+        const isLocked = week > currentWeekNumber && filledClasses === 0;
         if (!isComplete) allComplete = false;
 
         return `
@@ -633,11 +642,11 @@
               <span class="status-badge">${isComplete ? 'Complete' : isLocked ? 'Not started' : 'In progress'}</span>
             </div>
 
-            <div class="section-label-sm">Classes (${filledClasses}/4) — which class, and when</div>
+            <div class="section-label-sm">Classes (${filledClasses}/4): which class, and when</div>
             ${renderClassRows(week, classesDetail, isLocked)}
 
             <div class="week-card-footer">
-              <p class="nutrition-tip">Maximise your challenge, plan your meals to support your active days.</p>
+              <p class="nutrition-tip">Plan your meals to support your active days.</p>
               <a class="btn-nutrition" href="meal-planner?programme=back-to-it">Get your nutrition guide →</a>
             </div>
           </div>`;
