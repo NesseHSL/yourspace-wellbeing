@@ -440,6 +440,9 @@
   </div>
 
   <main>
+    <!-- Hidden once The Menu is unlocked -->
+    <p id="codeNote" style="display:none;background:rgba(42,157,181,0.10);border-radius:12px;padding:16px 20px;margin-bottom:24px;font-size:14px;line-height:1.6;color:var(--navy);"><strong>Just bought your plan?</strong> We'll email you your access code for The Menu within 24 hours. For now, <a href="/strong-body-strong-bones" style="color:var(--teal);text-decoration:underline;">read all the details here</a>.</p>
+
     <div class="completion-banner" id="completionBanner">
       <div>
         <h3>All 24 classes, all turquoise. 🎉</h3>
@@ -451,7 +454,7 @@
     <div class="nutrition-upsell" id="nutritionUpsell" style="display:none;">
       <div>
         <p class="nutrition-upsell-title">Get The Menu</p>
-        <p class="nutrition-upsell-sub">On the programme? The Menu is included for your 6 weeks. Enter the access code we emailed you at checkout. Otherwise, it's £9.99/month, cancel any time.</p>
+        <p class="nutrition-upsell-sub">On the programme? The Menu is included for your 6 weeks. When you check out, enter the access code from your email. Otherwise, it's £9.99/month, cancel any time.</p>
       </div>
       <button class="nutrition-upsell-cta" onclick="handleNutritionCheckout(event)">Get The Menu</button>
     </div>
@@ -538,6 +541,7 @@
       const hasAccess = (purchases || []).some(p => hasLiveAccess(p));
 
       document.getElementById('nutritionUpsell').style.display = hasAccess ? 'none' : 'flex';
+      document.getElementById('codeNote').style.display = hasAccess ? 'none' : 'block';
     }
 
     async function handleNutritionCheckout(e) {
