@@ -63,7 +63,7 @@
     }
 
     /* ── HOW IT WORKS ──────────────────────────── */
-    #how {
+    #how, #join {
       background: var(--off-white);
       padding: 100px 48px;
     }
@@ -300,7 +300,8 @@
     /* ── RESPONSIVE ────────────────────────────── */
     @media (max-width: 900px) {
       .prog-hero { padding: 80px 24px 72px; }
-      #how, #outcomes, #prizes, #pricing { padding: 72px 24px; }
+      #how, #join, #outcomes, #prizes, #pricing { padding: 72px 24px; }
+      #join .who-grid { grid-template-columns: 1fr; }
       .video-card { grid-template-columns: 48px 1fr; gap: 20px; }
       .video-meta { display: none; }
     }
@@ -483,18 +484,48 @@
       </div>
     </section>
 
+    <!-- HOW TO JOIN -->
+    <section id="join">
+      <div class="section-inner">
+        <p class="section-label">How to join</p>
+        <h2>Buy it on HerSpace.<br>Track it on YourSpace.</h2>
+        <div class="who-grid">
+          <div class="who-card">
+            <div class="who-icon">🛒</div>
+            <h4>1. Buy your place</h4>
+            <p>Head to <a href="https://www.herspaceldn.com/pricing-plans/plans-pricing" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:underline;">Plans and Pricing</a> on the HerSpace website. Look for 6 Weeks Bone Build, or 6 Weeks BONE BUILD - HER Members only.</p>
+          </div>
+          <div class="who-card">
+            <div class="who-icon">💌</div>
+            <h4>2. Check your email</h4>
+            <p>We'll email you an access code for The Menu, and arrange your orientation.</p>
+          </div>
+          <div class="who-card">
+            <div class="who-icon">📋</div>
+            <h4>3. Open your tracker</h4>
+            <p>Create a free YourSpace account or <a href="login.html?redirect=/back-to-it-tracker" style="color:var(--teal);text-decoration:underline;">sign in</a>, then open your Strong Body, Strong Bones tracker.</p>
+          </div>
+          <div class="who-card">
+            <div class="who-icon">🥗</div>
+            <h4>4. Unlock The Menu</h4>
+            <p>In your tracker, tap Get The Menu and enter your code at checkout. Always open The Menu from your tracker, so your plans are built for your bones.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PRICING -->
     <section id="pricing">
       <div class="section-inner">
         <p class="section-label">Save your place</p>
         <h2>Only 6 places.</h2>
-        <p class="section-sub">Already have a class pack? We'll pause it, and you can pick up where you left off.</p>
+        <p class="section-sub">The programme starts Monday 18 January, and you buy it on the HerSpace website. You'll find both options at the bottom of our <a href="https://www.herspaceldn.com/pricing-plans/plans-pricing" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">Plans and Pricing page</a>. Already have a class pack? We'll pause it, and you can pick up where you left off.</p>
         <div class="pricing-grid">
           <div class="pricing-card">
             <span class="pricing-label">Full Members</span>
             <div>
               <span class="pricing-amount">£65</span>
-              <p class="pricing-period">One-off, on top of your membership</p>
+              <p class="pricing-period">One-off, on top of your membership. Look for <strong>6 Weeks BONE BUILD - HER Members only</strong>.</p>
             </div>
             <hr class="pricing-divider">
             <ul class="pricing-features">
@@ -502,13 +533,13 @@
               <li>Orientation and two scans</li>
               <li>Nutrition guide, protein, and The Menu</li>
             </ul>
-            <a href="mailto:info@herspaceldn.com?subject=Strong%20Body%2C%20Strong%20Bones%3A%20save%20my%20place%20(full%20member)" class="btn-primary" style="text-align:center;">Save my place</a>
+            <a href="https://www.herspaceldn.com/pricing-plans/plans-pricing" target="_blank" rel="noopener" class="btn-primary" style="text-align:center;">Buy on HerSpace</a>
           </div>
           <div class="pricing-card">
             <span class="pricing-label">Everyone Else</span>
             <div>
               <span class="pricing-amount">£495</span>
-              <p class="pricing-period">The full programme</p>
+              <p class="pricing-period">The full programme. Look for <strong>6 Weeks Bone Build</strong>.</p>
             </div>
             <hr class="pricing-divider">
             <ul class="pricing-features">
@@ -517,7 +548,7 @@
               <li>Orientation and two scans</li>
               <li>Nutrition guide, protein, and The Menu</li>
             </ul>
-            <a href="mailto:info@herspaceldn.com?subject=Strong%20Body%2C%20Strong%20Bones%3A%20save%20my%20place" class="btn-primary" style="text-align:center;">Save my place</a>
+            <a href="https://www.herspaceldn.com/pricing-plans/plans-pricing" target="_blank" rel="noopener" class="btn-primary" style="text-align:center;">Buy on HerSpace</a>
           </div>
         </div>
         <p class="pricing-note">Had a recent fracture, been diagnosed with osteoporosis, pregnant, or recently had a baby? Any food allergies? Email <a href="mailto:info@herspaceldn.com" style="color:inherit;">info@herspaceldn.com</a> before you book, and we'll talk it through.</p>
